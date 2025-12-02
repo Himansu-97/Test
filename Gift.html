@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Live Location Tracking Firebase</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+  <style>
+    #map { width:100%; height:500px; margin-top:20px; }
+  </style>
+</head>
+<body>
+
+<h2>📍 Live Tracking Map</h2>
+<p id="status"></p>
+<div id="map"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+  // Paste your Firebase config here
+  const firebaseConfig = {
+
+  apiKey: "AIzaSyAAOypWEqCS03Ze-8M9GqX6opeIyb4xzos",
+
+  authDomain: "track-2b2ff.firebaseapp.com",
+
+  projectId: "track-2b2ff",
+
+  storageBucket: "track-2b2ff.firebasestorage.app",
+
+  messagingSenderId: "1022824031540",
+
+  appId: "1:1022824031540:web:d27e6ef5c37126344c3161"
+
+};
+
+
+  // Initialize Firebase
+  firebase.initializeApp(firebaseConfig);
+  const database = firebase.database();
+
+  let map, marker, pathLine;
+  let pathCoords = [];
+
+  function initMap() {
+    map = L.map("map").setView([0,0],2);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:19 }).addTo(map);
+    pathLine = L.polyline([], { color: "blue" }).addTo(map);
+  }
+
+  function startTracking() {
+    if (!navigator.geolocation) {
+      document.getElementById("status").textContent = "Geolocation not supported.";
+      return;
+    }
+    if (!map) initMap();
+
+    navigator.geolocation.watchPosition(updatePosition, handleError, {
+      enableHighAccuracy: true,
+      maximumAge:0,
+      timeout:5000
+    });
+  }
+
+  function updatePosition(pos) {
+    const lat = pos.coords.latitude;
+    const lon = pos.coords.longitude;
+    const acc = pos.coords.accuracy;
+
+    document.getElementById("status").textContent = Lat: ${lat}, Lon: ${lon}, Accuracy: ${acc}m;
+
+    if (!marker) marker = L.marker([lat, lon]).addTo(map);
+    else marker.setLatLng([lat, lon]);
+
+    pathCoords.push([lat, lon]);
+    pathLine.setLatLngs(pathCoords);
+    map.setView([lat, lon], 18);
+
+    // Send data to Firebase
+    const timestamp = Date.now();
+    firebase.database().ref('locations/' + timestamp).set({
+      latitude: lat,
+      longitude: lon,
+      accuracy: acc
+    });
+  }
+
+  function handleError(err) {
+    document.getElementById("status").textContent = "Error: " + err.message;
+  }
+
+  // Start automatically
+  window.onload = startTracking;
+</script>
+
+</body>
+</html>
